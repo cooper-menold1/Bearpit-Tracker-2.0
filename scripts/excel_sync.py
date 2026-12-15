@@ -136,6 +136,62 @@ def to_date(v):
     return None
 
 
+# ---- Incentive framework watch (Cooper, 2026-11-30) ----
+# Any change to the Point Guide .docx or the sheet's Activity Guide tab means the
+# website may be outdated. The daily run fingerprints both; on a change it writes
+# sync-state/FRAMEWORK_CHANGED.md (old vs new lines) and flags the sync report.
+# Claude checks for that file and updates the site, then deletes it.
+POINT_GUIDE_NAME = 'BPLT Point Guide.docx'
+FRAMEWORK_FILE = STATE_DIR / 'framework-fingerprint.json'
+FRAMEWORK_FLAG = STATE_DIR / 'FRAMEWORK_CHANGED.md'
+
+
+def framework_lines(sheet):
+    import zipfile, html
+    out = {'activity_guide': [], 'point_guide': []}
+    wb = openpyxl.load_workbook(sheet, read_only=True, data_only=True)
+    for r in wb['Activity Guide'].iter_rows(values_only=True):
+        if any(v not in (None, '') for v in r):
+            out['activity_guide'].append(' | '.join('' if v is None else str(v).strip() for v in r[:3]))
+    doc = Path(sheet).parent / POINT_GUIDE_NAME
+    if doc.exists():
+        xml = zipfile.ZipFile(doc).read('word/document.xml').decode('utf-8', 'replace')
+        for para in re.findall(r'<w:p[ >].*?</w:p>', xml, re.S):
+            t = html.unescape(''.join(re.findall(r'<w:t[^>]*>([^<]*)</w:t>', para))).strip()
+            if t:
+                out['point_guide'].append(t)
+    else:
+        out['point_guide'] = ['(Point Guide not found next to the sheet)']
+    return out
+
+
+def framework_check(sheet, now, write):
+    """Returns a report line. Saves a baseline on first run; flags changes after."""
+    cur = framework_lines(sheet)
+    old = json.loads(FRAMEWORK_FILE.read_text(encoding='utf-8')) if FRAMEWORK_FILE.exists() else None
+    if old is None:
+        if write:
+            STATE_DIR.mkdir(exist_ok=True)
+            FRAMEWORK_FILE.write_text(json.dumps({'saved': now.isoformat(timespec='seconds'), **cur}, indent=1), encoding='utf-8')
+        return 'Framework watch: baseline saved.'
+    changes = []
+    for k, label in (('point_guide', 'Point Guide'), ('activity_guide', 'Activity Guide tab')):
+        a, b = old.get(k, []), cur[k]
+        if a != b:
+            gone = [x for x in a if x not in b]
+            new = [x for x in b if x not in a]
+            changes.append(f'## {label}\nRemoved:\n' + ('\n'.join(f'- {x}' for x in gone) or '- none')
+                           + '\nAdded:\n' + ('\n'.join(f'- {x}' for x in new) or '- none (order only)'))
+    if not changes:
+        return 'Framework watch: no change to the Point Guide or Activity Guide.'
+    if write:
+        FRAMEWORK_FLAG.write_text(f'# Incentive framework changed (detected {now:%Y-%m-%d %H:%M})\n'
+                                  f'Baseline from {old.get("saved")}. Update the website to match, then delete this file '
+                                  f'and re-save the baseline (delete framework-fingerprint.json and run the sync).\n\n'
+                                  + '\n\n'.join(changes) + '\n', encoding='utf-8')
+    return '**FRAMEWORK CHANGED: the incentive system was edited. Website may be outdated. See sync-state/FRAMEWORK_CHANGED.md.**'
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--apply', action='store_true')
@@ -152,6 +208,7 @@ def main():
            f'Key: {api.key_kind}', '']
 
     guide, rows, _ = read_sheet(sheet)
+    rep.insert(3, framework_check(sheet, now, write=args.apply))
     members = api.get_all('members?select=id,first_name,last_name')
     by_name = {}
     for m in members:

@@ -6,7 +6,7 @@ import { GameCalendar } from './GameCalendar';
 import { SettingsModal } from './SettingsModal';
 import { Leaderboard } from './Leaderboard';
 import { SelfieContest } from './SelfieContest';
-import { FAN_TIERS } from '../constants';
+import { FAN_TIERS, SHOW_FAN_LEVELS } from '../constants';
 import { todayInChicago, parseLocalDate, formatGameTime, timeSortKey } from '../utils/dateUtils';
 import { computeLifetimeStats, gamePointValue, checkinPointsFor, firstSportGameIds, isEventCheckin, checkinCategory, REFERRAL_CATEGORY } from '../utils/fanTier';
 import { confirmedGameRoles, checkinCounts } from '../utils/fanTier';
@@ -337,17 +337,20 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({ member, data, onLogo
                                     <p className="text-[#FFB81C] text-sm font-bold uppercase tracking-wide">Lifetime</p>
                                     <div className="mt-1 flex items-baseline gap-2">
                                         <span className="text-4xl font-bold">{stats.totalPoints}</span>
-                                        <span className="text-xs text-white/60">fan level</span>
+                                        <span className="text-xs text-white/60">all time</span>
                                     </div>
                                 </div>
                             </div>
+                            {SHOW_FAN_LEVELS && (
                             <div className="text-right">
                                 <p className="text-[#FFB81C] text-sm font-bold uppercase tracking-wide">Fan Level</p>
                                 <p className="mt-1 text-2xl font-extrabold">{stats.tier.name}</p>
                             </div>
+                            )}
                         </div>
 
-                        {/* Progress to the next fan tier: points AND breadth */}
+                        {/* Progress to the next fan tier: points AND breadth (hidden while SHOW_FAN_LEVELS is off) */}
+                        {SHOW_FAN_LEVELS && (
                         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">
                             {stats.tier.next ? (
                                 <>
@@ -377,6 +380,7 @@ export const MemberPortal: React.FC<MemberPortalProps> = ({ member, data, onLogo
                                 ))}
                             </div>
                         </div>
+                        )}
 
                         {/* Category Breakdown -- "here's the category you're getting points in" */}
                         <div className="bg-white rounded-xl p-6 shadow-sm border border-gray-200">

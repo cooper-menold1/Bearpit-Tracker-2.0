@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { AppState, BonusPoint, GameRole, Role } from '../types';
 import { Trophy, Medal, Filter, TrendingUp, Users, CalendarRange } from 'lucide-react';
-import { POINT_CATEGORIES } from '../constants';
+import { POINT_CATEGORIES, SHOW_FAN_LEVELS } from '../constants';
 import { semesterOf, currentSemester, listSemesters } from '../utils/semester';
 import { computeLifetimeTiers, checkinPointsFor, firstSportGameIds, isEventCheckin, checkinCategory, GAME_ATTENDANCE_CATEGORY, referralAwardsByMember, REFERRAL_CATEGORY } from '../utils/fanTier';
 import { confirmedGameRoles, checkinCounts } from '../utils/fanTier';
@@ -247,9 +247,11 @@ export const Leaderboard: React.FC<LeaderboardProps> = ({ data }) => {
                                     </td>
                                     <td className="px-6 py-4 font-medium text-gray-900">
                                         {member.firstName} {member.lastName}
+                                        {SHOW_FAN_LEVELS && (
                                         <span className={`ml-2 text-[10px] uppercase px-1.5 py-0.5 rounded font-bold ${member.fanLevel.index > 0 ? 'bg-[#FFB81C]/20 text-yellow-800' : 'bg-gray-100 text-gray-400'}`}>
                                             {member.fanLevel.name}
                                         </span>
+                                        )}
                                         {member.role !== Role.MEMBER && (
                                             <span className="ml-2 text-[10px] uppercase bg-gray-200 text-gray-600 px-1.5 py-0.5 rounded font-bold">
                                                 {member.role}

@@ -84,6 +84,12 @@ export const POINT_MENU: PointMenuItem[] = [
 // different categories to reach a tier (breadth rule). The first entry is
 // the starting level before Rookie. Attendance counts as a category;
 // 'Other' does not.
+// Fan levels / badges (Rookie, Starter, Captain, BPLT All-Star) are HIDDEN
+// until the patch framework is final (Cooper, 2026-11-30). The tiers below are
+// from the old Fall 2026 framework and don't match the 11/16 Point Guide
+// (50/100/150/200 lifetime pts + category patches). Set true to show again.
+export const SHOW_FAN_LEVELS = false;
+
 export const FAN_TIERS = [
   { name: 'Unranked', minPoints: 0, minCategories: 0 },
   { name: 'Rookie', minPoints: 20, minCategories: 2 },
